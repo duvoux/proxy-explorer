@@ -121,7 +121,7 @@ export function kind(f: { type: string; url: string; state: string; status: numb
 
 /**
  * Search: words match the URL, method, status or host (all words must match). Prefixes:
- * method:POST  status:4xx|404|>=400  host:api.  type:json  -word excludes.  /regex/ on the URL.
+ * method:POST  status:4xx|404|>=400  host:api. (host:=api.example.com: exactly)  type:json  -word excludes.  /regex/ on the URL.
  */
 export function makeFilter(q: string): (f: FlowSummary) => boolean {
   const terms = q.trim().split(/\s+/).filter(Boolean).map((t) => {
@@ -140,7 +140,7 @@ export function makeFilter(q: string): (f: FlowSummary) => boolean {
         } else if (/^\dxx$/i.test(v)) test = (f) => Math.floor(f.status / 100) === +v[0];
         else test = (f) => String(f.status) === v;
       } else if (k.toLowerCase() === 'method') test = (f) => f.method.toLowerCase() === lv;
-      else if (k.toLowerCase() === 'host') test = (f) => f.host.toLowerCase().includes(lv);
+      else if (k.toLowerCase() === 'host') test = lv.startsWith('=') ? (f) => f.host.toLowerCase() === lv.slice(1) : (f) => f.host.toLowerCase().includes(lv);
       else if (k.toLowerCase() === 'type') test = (f) => kind(f) === lv || f.type.toLowerCase().includes(lv);
       else if (k.toLowerCase() === 'state') test = (f) => f.state.startsWith(lv);
       else test = (f) => f.tags.some((x) => x.toLowerCase().includes(lv));
@@ -316,24 +316,111 @@ const demoSettings: Settings = {
 };
 const demoDetail = (d: Demo): FlowDetail => ({ ...d, seq: d.id, reqSize: d.requestBody.size, respSize: d.responseBody.size, type: header(d.responseHeaders, 'content-type').split(';')[0] });
 
+// Live demo: a new exchange every LIVE_EVERY ms, cycling through LIVE, so the list and the 3D view move
+const LIVE_EVERY = 1200;
+const LIVE_KEEP = 200;
+const sized = (n: number) => ({ size: n, stored: 0, truncated: true, decoded: false, encoding: '' });
+const LIVE: (Pick<Demo, 'method' | 'url' | 'status' | 'reason' | 'time'> & { ct?: string; body?: string; size?: number; tags?: string[]; state?: Demo['state']; error?: string })[] = [
+  { method: 'GET', url: 'https://api.example.dev/v1/users?page=1', status: 200, reason: 'OK', time: 76, ct: 'application/json', body: JSON.stringify({ page: 1, users: [{ id: 1, name: 'Grace' }, { id: 2, name: 'Alan' }] }) },
+  { method: 'GET', url: 'https://cdn.example.dev/assets/app.css', status: 200, reason: 'OK', time: 31, ct: 'text/css', body: '.btn{color:#0f0;border:1px solid}\n'.repeat(400) },
+  { method: 'POST', url: 'https://telemetry.example.net/collect', status: 204, reason: 'No Content', time: 45, ct: '', body: '' },
+  { method: 'GET', url: 'https://img.example.dev/hero.png', status: 200, reason: 'OK', time: 140, ct: 'image/png', size: 182_400 },
+  { method: 'GET', url: 'http://localhost:3000/api/health', status: 200, reason: 'OK', time: 3, ct: 'application/json', body: '{"ok":true}' },
+  { method: 'GET', url: 'https://auth.example.dev/authorize?client_id=demo', status: 302, reason: 'Found', time: 58, ct: 'text/html', body: '' },
+  { method: 'GET', url: 'https://api.example.dev/v1/orders?since=today', status: 200, reason: 'OK', time: 132, ct: 'application/json', body: JSON.stringify({ orders: [{ id: 'A-1009', total: 42.5 }] }) },
+  { method: 'GET', url: 'https://cdn.example.dev/assets/app.js', status: 304, reason: 'Not Modified', time: 19, ct: 'application/javascript', body: '' },
+  { method: 'POST', url: 'https://api.example.dev/v1/cart', status: 500, reason: 'Internal Server Error', time: 610, ct: 'application/json', body: '{"error":"database timeout"}' },
+  { method: 'CONNECT', url: 'https://bank.example', status: 0, reason: '', time: 2300, state: 'tunnel', tags: ['passthrough'], size: 9_800 },
+  { method: 'GET', url: 'https://api.example.dev/v1/users/42', status: 404, reason: 'Not Found', time: 64, ct: 'application/problem+json', body: '{"title":"Not Found","status":404}' },
+  { method: 'GET', url: 'https://fonts.example.net/inter.woff2', status: 200, reason: 'OK', time: 88, ct: 'font/woff2', size: 48_213 },
+];
+let demoFlows: FlowDetail[] | null = null;
+let demoNext = 0;
+let demoAt = 0;
+
+function liveDemo(n: number, now: number): FlowDetail {
+  const t = LIVE[n % LIVE.length];
+  const u = new URL(t.url);
+  const id = DEMO.length + 1 + n;
+  const tunnel = t.state === 'tunnel';
+  const body = t.size ? sized(t.size) : t.body ? enc(t.body) : none;
+  const d: Demo = {
+    id, start: now, method: t.method, url: t.url, scheme: u.protocol.slice(0, -1), host: u.hostname, port: +(u.port || (u.protocol === 'https:' ? 443 : 80)),
+    path: tunnel ? '' : u.pathname + u.search, status: t.status, reason: t.reason, time: t.time, state: t.state ?? 'done', error: t.error ?? '', tags: t.tags ?? [],
+    client: `127.0.0.1:${54000 + (n % 7)}`, version: 'HTTP/1.1', respVersion: 'HTTP/1.1',
+    requestHeaders: tunnel ? [] : [['Host', u.host], ['User-Agent', 'my-app/2.3'], ['Accept', '*/*'], ...(u.hostname.startsWith('api.') ? [['Authorization', 'Bearer eyJhbGciOi…demo'] as [string, string]] : [])],
+    responseHeaders: tunnel ? [] : [...(t.ct ? [['Content-Type', t.ct] as [string, string]] : []), ...(t.status === 302 ? [['Location', 'https://app.example.dev/callback?code=demo'] as [string, string]] : [])],
+    timings: tunnel ? { connect: 20 } : { connect: 12, send: 0, wait: Math.max(1, (t.time ?? 0) - 15), receive: 3 },
+    tls: u.protocol === 'https:' && !tunnel ? 'TLSv1.3 TLS_AES_128_GCM_SHA256' : '', serverIp: '203.0.113.' + (10 + (n % LIVE.length)),
+    requestBody: tunnel ? sized(1_200) : t.method === 'POST' ? enc('{"items":[{"sku":"X1","qty":1}]}') : none, responseBody: body,
+  };
+  return demoDetail(d);
+}
+
+/** Canned exchanges, then a new one every LIVE_EVERY ms (at most 5 at once after a pause) */
+function demoList(): FlowDetail[] {
+  const now = Date.now();
+  if (!demoFlows) { demoFlows = DEMO.map(demoDetail); demoAt = now; }
+  let k = 0;
+  while (now - demoAt >= LIVE_EVERY && k < 5) { demoFlows.push(liveDemo(demoNext++, now - k * 150)); demoAt += LIVE_EVERY; k++; }
+  if (k === 5) demoAt = now;
+  if (demoFlows.length > LIVE_KEEP) demoFlows.splice(0, demoFlows.length - LIVE_KEEP);
+  return demoFlows;
+}
+
+const summaryOf = (d: FlowDetail): FlowSummary => {
+  const { requestHeaders, responseHeaders, requestBody, responseBody, timings, tls, serverIp, version, respVersion, ...s } = d;
+  return s;
+};
+
+/** HAR 1.2 of demo exchanges, built in the page (the bridge builds it for real captures) */
+function demoHar(ids: number[], redact: boolean): string {
+  const SECRET = /^(authorization|proxy-authorization|cookie|set-cookie|x-api-key)$/i;
+  const hdrs = (h: [string, string][]) => h.map(([name, value]) => ({ name, value: redact && SECRET.test(name) ? '<redacted>' : value }));
+  const list = demoList().filter((d) => (!ids.length || ids.includes(d.id)) && d.state !== 'tunnel' && d.method !== 'CONNECT');
+  const entries = list.map((d) => {
+    const u = new URL(d.url);
+    const t = d.timings;
+    return {
+      startedDateTime: new Date(d.start).toISOString(), time: d.time ?? 0,
+      request: {
+        method: d.method, url: d.url, httpVersion: d.version, cookies: [], headers: hdrs(d.requestHeaders),
+        queryString: [...u.searchParams].map(([name, value]) => ({ name, value })), headersSize: -1, bodySize: d.requestBody.size,
+        ...(d.requestBody.text ? { postData: { mimeType: header(d.requestHeaders, 'content-type') || 'application/octet-stream', text: d.requestBody.text } } : {}),
+      },
+      response: {
+        status: d.status, statusText: d.reason, httpVersion: d.respVersion, cookies: [], headers: hdrs(d.responseHeaders),
+        content: { size: d.responseBody.size, mimeType: d.type || 'x-unknown', ...(d.responseBody.text ? { text: d.responseBody.text } : {}) },
+        redirectURL: header(d.responseHeaders, 'location'), headersSize: -1, bodySize: d.responseBody.size,
+      },
+      cache: {}, timings: { blocked: -1, dns: -1, connect: t.connect ?? -1, ssl: -1, send: t.send ?? 0, wait: t.wait ?? 0, receive: t.receive ?? 0 },
+      serverIPAddress: d.serverIp || undefined, comment: d.tags.join(', ') || undefined,
+    };
+  });
+  return JSON.stringify({ log: { version: '1.2', creator: { name: 'proxy-explorer', version: 'demo' }, pages: [], entries } }, null, 1);
+}
+
 function demoCall(path: string, body: unknown): unknown {
   const info: BridgeInfo = {
     version: 'demo', proxy: '127.0.0.1:8888', settings: demoSettings, decrypt: true, mapDir: '~/.config/proxy-explorer/map',
     maxFlows: 1000, maxBody: 2097152, insecureUpstream: false, epoch: 'demo',
     ca: { name: 'Proxy Explorer local CA demo00', sha256: '00'.repeat(32).toUpperCase(), sha1: '00'.repeat(20).toUpperCase(), path: '~/.config/proxy-explorer/ca.pem', keyPath: '~/.config/proxy-explorer/ca-key.pem', notAfter: '2028-12-18', dir: '~/.config/proxy-explorer' },
   };
-  const p = path.split('?')[0];
+  const [p, qs] = path.split('?');
+  const q = new URLSearchParams(qs);
   if (p === '/bridge' || p === '/capture') return info;
   if (p === '/settings') { Object.assign(demoSettings, body as object); return info; }
   if (p === '/flows') {
-    const since = +(new URLSearchParams(path.split('?')[1]).get('since') || 0);
-    return { epoch: 'demo', seq: DEMO.length, full: since === 0, capture: true, flows: since ? [] : DEMO.map((d) => { const { requestHeaders, responseHeaders, requestBody, responseBody, timings, tls, serverIp, version, respVersion, ...s } = demoDetail(d); return s; }) };
+    const since = +(q.get('since') || 0);
+    const list = demoList();
+    const seq = list[list.length - 1].seq;
+    return { epoch: 'demo', seq, full: since === 0, capture: true, flows: list.filter((d) => d.seq > since).map(summaryOf) };
   }
   if (p === '/flow') {
-    const d = DEMO.find((x) => x.id === +(new URLSearchParams(path.split('?')[1]).get('id') || 0));
+    const d = demoList().find((x) => x.id === +(q.get('id') || 0));
     if (!d) throw new BridgeError(404, 'no such flow');
-    return demoDetail(d);
+    return d;
   }
-  if (p === '/har') return JSON.stringify({ log: { version: '1.2', creator: { name: 'proxy-explorer', version: 'demo' }, pages: [], entries: [] } }, null, 1);
+  if (p === '/har') return demoHar((q.get('ids') || '').split(',').filter(Boolean).map(Number), q.get('redact') === '1');
   throw new BridgeError(409, 'demo: start the bridge to do this');
 }

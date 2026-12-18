@@ -42,7 +42,7 @@ const C: Record<Props['lang'], { title: string; intro: string; back: string; dem
       ] },
       { h: 'L’autorité de certification', list: [
         'Créée par le pont au premier lancement, sur votre machine : clé EC P-256, valable 2 ans, ne peut pas créer d’autorité intermédiaire (path length 0), avec un nom suffixé au hasard (« Proxy Explorer local CA 3fa9c1 ») pour la reconnaître dans votre trousseau.',
-        'Sa clé ca-key.pem est en mode 600, dans un dossier ~/.config/proxy-explorer en mode 700. Le pont refuse de démarrer si un autre utilisateur peut la lire ou si elle appartient à quelqu’un d’autre. Elle n’est jamais envoyée à la page : l’API ne sert que le certificat public ca.pem et ses empreintes.',
+        'Sa clé ca-key.pem est en mode 600, dans un dossier ~/.config/proxy-explorer en mode 700. Le pont refuse de démarrer si un autre utilisateur peut la lire ou si elle appartient à quelqu’un d’autre. Sous Windows, ces modes n’existent pas : c’est l’ACL de votre profil utilisateur (C:\\Users\\vous, privé par défaut) qui protège la clé, et le pont ne fait pas ce contrôle. Elle n’est jamais envoyée à la page : l’API ne sert que le certificat public ca.pem et ses empreintes.',
         'Les certificats des sites sont signés à la volée, avec une clé neuve à chaque lancement, gardée en mémoire et dans un dossier temporaire privé supprimé à l’arrêt.',
         'Le pont ne l’installe nulle part et ne touche ni au trousseau ni aux réglages proxy du système. C’est vous qui décidez à qui la faire accepter : de préférence à une seule application (curl --cacert, NODE_EXTRA_CA_CERTS, REQUESTS_CA_BUNDLE, un profil Firefox dédié), sinon au trousseau du système, en sachant le retirer ensuite.',
       ] },
@@ -94,7 +94,7 @@ const C: Record<Props['lang'], { title: string; intro: string; back: string; dem
       ] },
       { h: 'The certificate authority', list: [
         'Created by the bridge at first start, on your machine: EC P-256 key, valid 2 years, cannot create an intermediate authority (path length 0), with a random suffix in its name (“Proxy Explorer local CA 3fa9c1”) to recognise it in your trust store.',
-        'Its key ca-key.pem has mode 600, in a ~/.config/proxy-explorer folder with mode 700. The bridge refuses to start if another user can read it or if it belongs to someone else. It is never sent to the page: the API only serves the public certificate ca.pem and its fingerprints.',
+        'Its key ca-key.pem has mode 600, in a ~/.config/proxy-explorer folder with mode 700. The bridge refuses to start if another user can read it or if it belongs to someone else. On Windows these modes do not exist: the ACL of your user profile (C:\\Users\\you, private by default) protects the key, and the bridge does not run this check. It is never sent to the page: the API only serves the public certificate ca.pem and its fingerprints.',
         'Site certificates are signed on the fly, with a fresh key at each start, kept in memory and in a private temporary folder deleted when it stops.',
         'The bridge installs it nowhere and touches neither the trust store nor the system proxy settings. You decide who accepts it: preferably one application (curl --cacert, NODE_EXTRA_CA_CERTS, REQUESTS_CA_BUNDLE, a dedicated Firefox profile), otherwise the system trust store, knowing how to remove it afterwards.',
       ] },
@@ -146,7 +146,7 @@ const C: Record<Props['lang'], { title: string; intro: string; back: string; dem
       ] },
       { h: 'La autoridad de certificación', list: [
         'Creada por el puente al primer arranque, en su máquina: clave EC P-256, válida 2 años, no puede crear una autoridad intermedia (path length 0), con un sufijo aleatorio en su nombre («Proxy Explorer local CA 3fa9c1») para reconocerla en su almacén.',
-        'Su clave ca-key.pem está en modo 600, en una carpeta ~/.config/proxy-explorer en modo 700. El puente se niega a arrancar si otro usuario puede leerla o si pertenece a otra persona. Nunca se envía a la página: la API solo sirve el certificado público ca.pem y sus huellas.',
+        'Su clave ca-key.pem está en modo 600, en una carpeta ~/.config/proxy-explorer en modo 700. El puente se niega a arrancar si otro usuario puede leerla o si pertenece a otra persona. En Windows estos modos no existen: es la ACL de su perfil de usuario (C:\\Users\\usted, privado por defecto) la que protege la clave, y el puente no hace este control. Nunca se envía a la página: la API solo sirve el certificado público ca.pem y sus huellas.',
         'Los certificados de los sitios se firman al vuelo, con una clave nueva en cada arranque, guardada en memoria y en una carpeta temporal privada que se borra al parar.',
         'El puente no la instala en ningún sitio y no toca ni el almacén de certificados ni la configuración de proxy del sistema. Usted decide quién la acepta: preferiblemente una sola aplicación (curl --cacert, NODE_EXTRA_CA_CERTS, REQUESTS_CA_BUNDLE, un perfil de Firefox dedicado), si no el almacén del sistema, sabiendo retirarla después.',
       ] },

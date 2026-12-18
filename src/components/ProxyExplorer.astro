@@ -170,12 +170,14 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
         <input id="px-filter" class={`${field} w-80 max-w-full`} placeholder="api  method:POST  status:4xx  host:example  -js  /regex/" autocomplete="off" spellcheck="false" />
         <span id="px-kinds" class="flex flex-wrap gap-1 text-xs"></span>
         <span id="px-count" class="text-terminal-dim text-xs"></span>
+        <button id="px-3d" class={`${btn} text-xs`} type="button" aria-pressed="false">◈ 3D</button>
         <span class="ml-auto flex flex-wrap items-center gap-2">
           <label class="flex items-center gap-1 text-terminal-dim text-xs"><input id="px-redact" type="checkbox" checked /> <span id="px-redact-l"></span></label>
           <button id="px-har" class={`${btn} text-xs`} type="button">⬇ HAR</button>
           <button id="px-clear" class={`${btn} text-xs`} type="button"></button>
         </span>
       </div>
+      <div id="px-3dview" class="mb-2" hidden></div>
       <div class="grid gap-2 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start">
         <div id="px-list" class="border border-terminal-green/30 rounded overflow-auto" style="height: 62vh" tabindex="0">
           <table class="w-full text-left text-xs whitespace-nowrap">
@@ -249,6 +251,7 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
 
 <script>
   import { api, BridgeError, bytes, download, escapeHtml, formatBody, header, kind, loadBridge, makeFilter, ms, saveBridge, savedRules, saveRules, toCurl, type Bridge, type BridgeInfo, type FlowDetail, type FlowSummary, type Settings } from '../lib/proxy';
+  import type { Proxy3DView } from '../lib/proxy3d';
 
   type Lang = 'fr' | 'en' | 'es';
   const L = {
@@ -257,7 +260,7 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
       badToken: 'Jeton refusé par le pont : relancez-le et ouvrez le nouveau lien.', lost: 'pont injoignable, nouvel essai…',
       capOn: '● capture en cours', capOff: '○ capture arrêtée', capOnT: 'Arrêter la capture', capOffT: 'Enregistrer les échanges qui passent par le proxy',
       decrypt: '🔓 HTTPS déchiffré', noDecrypt: '🔒 HTTPS en tunnel seulement (pip3 install cryptography)', demo: 'démo',
-      clear: '🗑 vider', redact: 'masquer cookies et jetons', count: (n: number, t: number) => `${n} / ${t}`,
+      clear: '🗑 vider', redact: 'masquer cookies et jetons', view3d: 'vue 3D des hôtes contactés, trafic en direct', count: (n: number, t: number) => `${n} / ${t}`,
       cols: ['#', 'méthode', 'statut', 'hôte', 'chemin', 'type', 'taille', 'durée'],
       kinds: { all: 'tout', json: 'JSON', html: 'HTML', js: 'JS', css: 'CSS', img: 'images', err: 'erreurs', paused: '⏸ en pause', tunnel: 'tunnels' },
       emptyOff: 'La capture est arrêtée : le proxy relaie sans rien enregistrer.\nActivez-la (● en haut), puis faites passer une requête, par exemple :\n\n',
@@ -286,7 +289,7 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
       badToken: 'Token refused by the bridge: restart it and open the new link.', lost: 'bridge unreachable, retrying…',
       capOn: '● capturing', capOff: '○ capture off', capOnT: 'Stop capturing', capOffT: 'Record the exchanges going through the proxy',
       decrypt: '🔓 HTTPS decrypted', noDecrypt: '🔒 HTTPS tunneled only (pip3 install cryptography)', demo: 'demo',
-      clear: '🗑 clear', redact: 'mask cookies and tokens', count: (n: number, t: number) => `${n} / ${t}`,
+      clear: '🗑 clear', redact: 'mask cookies and tokens', view3d: '3D view of the hosts contacted, live traffic', count: (n: number, t: number) => `${n} / ${t}`,
       cols: ['#', 'method', 'status', 'host', 'path', 'type', 'size', 'time'],
       kinds: { all: 'all', json: 'JSON', html: 'HTML', js: 'JS', css: 'CSS', img: 'images', err: 'errors', paused: '⏸ paused', tunnel: 'tunnels' },
       emptyOff: 'Capture is off: the proxy relays without recording anything.\nTurn it on (● at the top), then send a request through it, for instance:\n\n',
@@ -315,7 +318,7 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
       badToken: 'Token rechazado por el puente: reinícielo y abra el nuevo enlace.', lost: 'puente inaccesible, reintentando…',
       capOn: '● capturando', capOff: '○ captura apagada', capOnT: 'Detener la captura', capOffT: 'Registrar los intercambios que pasan por el proxy',
       decrypt: '🔓 HTTPS descifrado', noDecrypt: '🔒 HTTPS solo en túnel (pip3 install cryptography)', demo: 'demo',
-      clear: '🗑 vaciar', redact: 'ocultar cookies y tokens', count: (n: number, t: number) => `${n} / ${t}`,
+      clear: '🗑 vaciar', redact: 'ocultar cookies y tokens', view3d: 'vista 3D de los hosts contactados, tráfico en directo', count: (n: number, t: number) => `${n} / ${t}`,
       cols: ['#', 'método', 'estado', 'host', 'ruta', 'tipo', 'tamaño', 'tiempo'],
       kinds: { all: 'todo', json: 'JSON', html: 'HTML', js: 'JS', css: 'CSS', img: 'imágenes', err: 'errores', paused: '⏸ en pausa', tunnel: 'túneles' },
       emptyOff: 'La captura está apagada: el proxy retransmite sin registrar nada.\nActívela (● arriba) y luego haga pasar una petición, por ejemplo:\n\n',
@@ -364,6 +367,8 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
   let timer = 0;
   let failures = 0;
   let renderPending = false;
+  let view3d: Proxy3DView | null = null;
+  const KEY3D = 'proxy-3d-on';
 
   // ── connection ──
   function showConnect(err = '') {
@@ -403,10 +408,12 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
     renderRules();
     renderCa();
     poll();
+    if (localStorage.getItem(KEY3D) === '1') toggle3d(true);
   }
 
   function disconnect() {
     clearTimeout(timer);
+    view3d?.hide();
     bridge = null;
     info = null;
     saveBridge(null);
@@ -429,7 +436,7 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
       for (const f of r.flows) flows.set(f.id, f);
       if (r.full && selected !== null && !flows.has(selected)) { selected = null; detail = null; }
       if (info && info.settings.capture !== r.capture) { info.settings.capture = r.capture; renderInfo(); }
-      if (r.flows.length || r.full) scheduleRender();
+      if (r.flows.length || r.full) { scheduleRender(); view3d?.update(flows.values()); }
       const sel = selected !== null ? flows.get(selected) : undefined;
       if (sel && sel.seq !== detailSeq) loadDetail(sel.id);
     } catch (e) {
@@ -836,7 +843,7 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
     if (!bridge) return;
     try { await api.clear(bridge); } catch (e) { $('px-msg').textContent = (e as Error).message; return; }
     flows = new Map(); selected = null; detail = null; epoch = ''; seq = 0;
-    renderList(); renderDetail();
+    renderList(); renderDetail(); view3d?.update([]);
   });
   $('px-har').addEventListener('click', () => exportHar(visible().map((f) => f.id)));
   $('px-ca-dl').addEventListener('click', async () => {
@@ -856,6 +863,35 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
   document.addEventListener('keydown', (e) => {
     if (!bridge || (e.target as HTMLElement).closest('input, textarea, select')) return;
     if (e.key === '/') { e.preventDefault(); showTab('flows'); ($('px-filter') as HTMLInputElement).focus(); }
+  });
+
+  // ── 3D view: hosts contacted, live traffic; clicking a host filters the list ──
+  function setFilter(q: string) {
+    const input = $('px-filter') as HTMLInputElement;
+    input.value = q;
+    filter = makeFilter(q);
+    renderList();
+  }
+  async function toggle3d(on: boolean) {
+    const b = $('px-3d'), box = $('px-3dview');
+    b.setAttribute('aria-pressed', String(on));
+    box.hidden = !on;
+    try { localStorage.setItem(KEY3D, on ? '1' : '0'); } catch { /* private mode */ }
+    if (!on) { view3d?.hide(); return; }
+    if (!view3d) {
+      const { Proxy3DView } = await import('../lib/proxy3d');
+      view3d = new Proxy3DView(box, { lang, onFilter: setFilter });
+    }
+    if (box.hidden) return;
+    view3d.update(flows.values());
+    view3d.show();
+  }
+  $('px-3d').title = T.view3d;
+  $('px-3d').addEventListener('click', () => toggle3d($('px-3d').getAttribute('aria-pressed') !== 'true'));
+  root.querySelector('nav')!.addEventListener('click', () => {
+    // the scene stops drawing while its tab is hidden
+    const shown = !$('px-3dview').hidden && !root.querySelector<HTMLElement>('[data-view="flows"]')!.hidden;
+    if (view3d) { if (shown && !view3d.isVisible) view3d.show(); else if (!shown && view3d.isVisible) view3d.hide(); }
   });
 
   // ── start ──
