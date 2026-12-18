@@ -1,0 +1,19 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ProxyExplorer from '../components/ProxyExplorer.astro';
+---
+
+<Layout lang="fr" title="Proxy HTTP(S)" description="Proxy HTTP(S) d’inspection pour déboguer vos applications, façon Charles ou mitmproxy : échanges en direct, HTTPS déchiffré par une autorité locale, points d’arrêt, rejeu, mapping, limitation de débit, export HAR et curl, via un petit pont local.">
+  <main data-explorer class="p-4 w-full">
+    <div class="flex justify-between items-center mb-6">
+      <a href="/" class="text-terminal-green hover:text-terminal-blue text-sm">← index</a>
+      <div class="flex gap-2">
+        <a href="/en/proxy" class="text-xs border border-terminal-yellow/50 text-terminal-yellow hover:bg-terminal-yellow/10 px-3 py-1 rounded">English</a>
+        <a href="/es/proxy" class="text-xs border border-terminal-yellow/50 text-terminal-yellow hover:bg-terminal-yellow/10 px-3 py-1 rounded">Español</a>
+      </div>
+    </div>
+    <h1 class="text-3xl text-terminal-green font-bold mb-2">🔀 Proxy HTTP(S)</h1>
+    <p class="text-terminal-dim text-sm mb-6">Un proxy d’inspection qui tourne sur votre machine, pour voir et modifier ce que vos propres applications échangent en HTTP et HTTPS, à la manière de Charles ou mitmproxy : la liste des échanges en direct (méthode, hôte, statut, taille, temps), le détail des requêtes et des réponses (en-têtes, corps mis en forme), filtres et recherche ; des points d’arrêt pour modifier une requête avant son envoi ou une réponse avant qu’elle revienne ; le rejeu, avec ou sans changements ; le mapping local (répondre avec votre contenu) et distant (vers un autre serveur) ; la limitation de débit ; l’export HAR et curl ; et le passage en tunnel, sans déchiffrement, des domaines que vous choisissez. La capture reste arrêtée tant que vous ne l’activez pas, et le HTTPS n’est déchiffré que pour les applications qui font confiance à l’autorité de certification créée sur votre machine. Via un petit pont local : votre trafic ne passe pas par ce site.</p>
+    <ProxyExplorer lang="fr" />
+  </main>
+</Layout>

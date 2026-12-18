@@ -1,0 +1,19 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ProxyExplorer from '../../components/ProxyExplorer.astro';
+---
+
+<Layout lang="en" title="HTTP(S) proxy" description="HTTP(S) debugging proxy for your own applications, Charles or mitmproxy style: live exchanges, HTTPS decrypted by a local authority, breakpoints, replay, mapping, throttling, HAR and curl export, through a small local bridge.">
+  <main data-explorer class="p-4 w-full">
+    <div class="flex justify-between items-center mb-6">
+      <a href="/" class="text-terminal-green hover:text-terminal-blue text-sm">← index</a>
+      <div class="flex gap-2">
+        <a href="/proxy" class="text-xs border border-terminal-yellow/50 text-terminal-yellow hover:bg-terminal-yellow/10 px-3 py-1 rounded">Français</a>
+        <a href="/es/proxy" class="text-xs border border-terminal-yellow/50 text-terminal-yellow hover:bg-terminal-yellow/10 px-3 py-1 rounded">Español</a>
+      </div>
+    </div>
+    <h1 class="text-3xl text-terminal-green font-bold mb-2">🔀 HTTP(S) proxy</h1>
+    <p class="text-terminal-dim text-sm mb-6">A debugging proxy that runs on your machine, to see and change what your own applications exchange over HTTP and HTTPS, Charles or mitmproxy style: the live list of exchanges (method, host, status, size, time), request and response details (headers, formatted bodies), filters and search; breakpoints to edit a request before it is sent or a response before it goes back; replay, with or without changes; local mapping (answer with your own content) and remote mapping (to another server); bandwidth limits; HAR and curl export; and plain tunnels, never decrypted, for the domains you choose. Capture stays off until you turn it on, and HTTPS is only decrypted for the applications that trust the certificate authority created on your machine. Through a small local bridge: your traffic does not go through this site.</p>
+    <ProxyExplorer lang="en" />
+  </main>
+</Layout>

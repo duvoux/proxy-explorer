@@ -1,0 +1,218 @@
+---
+// /proxy/securite: the security model of the /proxy debugging proxy and its local bridge, in the three site languages.
+// The bridge's SHA-256 is computed at build time from the very file the site serves.
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+
+interface Props {
+  lang: 'fr' | 'en' | 'es';
+}
+const { lang } = Astro.props;
+
+const bridge = readFileSync('public/proxy/proxy-bridge.py');
+const sha = createHash('sha256').update(bridge).digest('hex');
+const kib = Math.round(bridge.length / 1024);
+const lines = bridge.toString('utf8').split('\n').length;
+// Public repository: shown once it exists (empty = not published yet)
+const REPO = 'https://github.com/duvoux/proxy-explorer';
+const page = lang === 'fr' ? '/proxy' : `/${lang}/proxy`;
+
+type Row = [string, string];
+type Block = { h: string; p?: string[]; rows?: Row[]; list?: string[]; steps?: Row[] };
+const C: Record<Props['lang'], { title: string; intro: string; back: string; demo: string; check: string; repo: string; noRepo: string; blocks: Block[] }> = {
+  fr: {
+    title: 'Sécurité de /proxy',
+    intro: 'Un proxy qui déchiffre le HTTPS voit tout ce qui passe par lui : mots de passe, cookies, jetons. Celui-ci tourne uniquement sur votre machine, pour vos propres applications. Voici ce qu’il fait, ce qu’il refuse, les risques qui restent et comment tout retirer.',
+    back: '← retour au proxy',
+    demo: 'essayer la démo sans pont',
+    check: 'Vérifier que le pont téléchargé est bien celui-ci :',
+    repo: 'Code source (page et pont, licence MIT) :',
+    noRepo: 'Le dépôt public du code (page et pont) est en préparation.',
+    blocks: [
+      { h: 'Qui parle à qui', p: ['Votre application → proxy sur 127.0.0.1:8888 → le serveur qu’elle voulait joindre. La page → API du pont sur 127.0.0.1:8798 (avec un jeton) → les échanges capturés, gardés en mémoire.', 'Rien ne passe par duvoux.net : le site ne sert que des fichiers statiques (HTML, JS, CSS et le script du pont). Il ne reçoit jamais votre trafic, ni les échanges capturés, ni le jeton du pont, ni l’autorité de certification.'] },
+      { h: 'Les gardes du pont', rows: [
+        ['Boucle locale seulement', 'Le proxy et l’API écoutent sur 127.0.0.1, jamais sur le réseau : aucune autre machine ne peut s’en servir.'],
+        ['Un vrai proxy, rien d’autre', 'Le port du proxy n’accepte que les requêtes de proxy (URL complète ou CONNECT). Une page web qui viserait 127.0.0.1:8888 (DNS rebinding) reçoit un 400. Il refuse aussi de relayer vers ses propres ports.'],
+        ['API : une seule page', 'En-tête Host 127.0.0.1 ou localhost seulement, CORS limité à https://duvoux.net et aux --origin que vous ajoutez (--no-default-origin retire duvoux.net), et un jeton aléatoire affiché au démarrage, vérifié en temps constant à chaque requête. Le lien le porte dans le fragment d’URL (#…), que le navigateur n’envoie jamais à un serveur ; la page le garde dans le sessionStorage de l’onglet.'],
+        ['Capture arrêtée au départ', 'Sans --capture, le pont relaie le HTTP et passe le HTTPS en tunnel sans rien regarder ni enregistrer, tant que vous n’avez pas cliqué sur « capture » dans la page.'],
+        ['En mémoire seulement', 'Les échanges capturés restent dans la mémoire du pont (--max-flows, 1 000 par défaut, les plus anciens supprimés d’abord ; corps coupés à --max-body, 2 Mio). Rien n’est écrit sur disque ; tout disparaît à Ctrl+C. L’export HAR est un fichier que vous téléchargez vous-même, avec une case pour masquer cookies et en-têtes d’authentification.'],
+        ['Passthrough', 'Les hôtes de cette liste (--passthrough ou la page) ne sont jamais déchiffrés : le pont ne voit que leur nom et le volume échangé. Utile pour les applications qui épinglent leur certificat, et pour tout ce qui ne concerne pas votre débogage (banque, messagerie…).'],
+        ['Serveurs vérifiés', 'Côté serveur, le pont vérifie les certificats comme un client normal. --upstream-ca ajoute votre propre autorité ; --insecure-upstream (pour un serveur de développement) coupe la vérification et la page l’affiche en rouge.'],
+        ['Mapping local', 'Un mapping local répond avec le texte saisi dans la page, ou avec un fichier lu uniquement dans ~/.config/proxy-explorer/map/ (un nom simple, sans chemin) : la page ne peut pas faire lire d’autre fichier au pont.'],
+      ] },
+      { h: 'L’autorité de certification', list: [
+        'Créée par le pont au premier lancement, sur votre machine : clé EC P-256, valable 2 ans, ne peut pas créer d’autorité intermédiaire (path length 0), avec un nom suffixé au hasard (« Proxy Explorer local CA 3fa9c1 ») pour la reconnaître dans votre trousseau.',
+        'Sa clé ca-key.pem est en mode 600, dans un dossier ~/.config/proxy-explorer en mode 700. Le pont refuse de démarrer si un autre utilisateur peut la lire ou si elle appartient à quelqu’un d’autre. Elle n’est jamais envoyée à la page : l’API ne sert que le certificat public ca.pem et ses empreintes.',
+        'Les certificats des sites sont signés à la volée, avec une clé neuve à chaque lancement, gardée en mémoire et dans un dossier temporaire privé supprimé à l’arrêt.',
+        'Le pont ne l’installe nulle part et ne touche ni au trousseau ni aux réglages proxy du système. C’est vous qui décidez à qui la faire accepter : de préférence à une seule application (curl --cacert, NODE_EXTRA_CA_CERTS, REQUESTS_CA_BUNDLE, un profil Firefox dédié), sinon au trousseau du système, en sachant le retirer ensuite.',
+      ] },
+      { h: 'Les risques qui restent', list: [
+        'Tant que l’autorité est de confiance quelque part, quiconque obtiendrait ca-key.pem pourrait se faire passer pour n’importe quel site auprès de ce programme ou de cette machine. Retirez-la du trousseau quand vous avez fini, et supprimez-la (--remove-ca).',
+        'Les échanges capturés contiennent vos secrets : cookies de session, jetons, mots de passe envoyés en clair dans le HTTPS. Ils s’affichent dans la page et partent dans un export HAR si vous ne cochez pas « masquer ». Ne partagez pas un HAR sans l’avoir relu.',
+        'Tout programme de votre machine peut utiliser le proxy pendant qu’il tourne, comme n’importe quel proxy local. Il n’en tire rien de plus : la capture et les règles ne se pilotent que par l’API, avec le jeton.',
+        'À la page que vous ouvrez : une page dont le pont accepte l’origine peut lire les échanges capturés et poser des règles. Les pages de /proxy sont des fichiers statiques sur S3 derrière CloudFront, sans code côté serveur ni base de données ; les modifier demanderait un accès au compte AWS qui les héberge, ou une dépendance npm piégée au moment du build. Pour écarter ce risque, construisez la page vous-même et lancez le pont avec --no-default-origin --origin http://localhost:4321.',
+        'Le contenu capturé vient de serveurs quelconques : la page l’échappe toujours et ne l’interprète jamais. Une page HTML capturée s’affiche comme du texte, ses scripts ne s’exécutent pas ; les images sont montrées dans une balise <img>, qui n’exécute rien, SVG compris.',
+        'Si vous réglez le proxy du système sur 127.0.0.1:8888, coupez ce réglage avant d’arrêter le pont : sinon plus rien ne sort de la machine.',
+      ] },
+      { h: 'Tout désinstaller', steps: [
+        ['1. Arrêter le pont', 'Ctrl+C dans son terminal. Les captures disparaissent avec lui.'],
+        ['2. Couper les réglages proxy', 'Ceux que vous avez faits : variables HTTP(S)_PROXY, profil de navigateur, et sur macOS : networksetup -setwebproxystate Wi-Fi off && networksetup -setsecurewebproxystate Wi-Fi off'],
+        ['3. Retirer l’autorité du trousseau', 'macOS : security find-certificate -a -c "Proxy Explorer local CA" -Z ~/Library/Keychains/login.keychain-db (relevez le SHA-1), puis security delete-certificate -Z <SHA-1> ~/Library/Keychains/login.keychain-db. Debian/Ubuntu : sudo rm /usr/local/share/ca-certificates/proxy-explorer.crt && sudo update-ca-certificates --fresh. Fedora/RHEL : sudo rm /etc/pki/ca-trust/source/anchors/proxy-explorer.pem && sudo update-ca-trust. Windows : certutil -user -delstore Root <SHA-1>. Firefox : Paramètres → Certificats → Autorités → « Proxy Explorer local CA » → Supprimer.'],
+        ['4. Supprimer l’autorité', 'python3 proxy-bridge.py --remove-ca (supprime ca.pem et ca-key.pem), ou rm -r ~/.config/proxy-explorer pour tout effacer, fichiers de mapping compris.'],
+        ['5. Supprimer le pont', 'rm proxy-bridge.py. Il n’a rien installé d’autre.'],
+      ] },
+      { h: 'Appels vers l’extérieur', list: [
+        'Le pont ne se connecte qu’aux serveurs que vos applications demandent, et à ceux de vos mappings distants. Aucune télémétrie, aucune mise à jour automatique.',
+        'Dans le navigateur, la Content-Security-Policy de /proxy n’autorise les connexions que vers le site lui-même et la boucle locale (127.0.0.1, localhost).',
+      ] },
+      { h: 'Ce que voit duvoux.net', list: [
+        'Les journaux d’accès CloudFront habituels : adresse IP, navigateur et chemins chargés (jamais le #fragment). Ils alimentent une page privée de statistiques.',
+        'Aucun script d’analyse, aucun cookie, aucun traceur sur /proxy. Le site charge la police JetBrains Mono depuis Google Fonts.',
+      ] },
+      { h: 'Signaler un problème', p: ['Écrivez à contact@duvoux.net.'] },
+    ],
+  },
+  en: {
+    title: '/proxy security',
+    intro: 'A proxy that decrypts HTTPS sees everything that goes through it: passwords, cookies, tokens. This one only runs on your machine, for your own applications. Here is what it does, what it refuses, the risks that remain and how to remove it all.',
+    back: '← back to the proxy',
+    demo: 'try the demo, no bridge needed',
+    check: 'Check that the bridge you downloaded is this one:',
+    repo: 'Source code (page and bridge, MIT license):',
+    noRepo: 'The public repository of the code (page and bridge) is being prepared.',
+    blocks: [
+      { h: 'Who talks to whom', p: ['Your application → proxy on 127.0.0.1:8888 → the server it wanted to reach. The page → the bridge’s API on 127.0.0.1:8798 (with a token) → the captured exchanges, kept in memory.', 'Nothing goes through duvoux.net: the site only serves static files (HTML, JS, CSS and the bridge script). It never receives your traffic, the captured exchanges, the bridge token or the certificate authority.'] },
+      { h: 'The bridge’s guards', rows: [
+        ['Loopback only', 'The proxy and the API listen on 127.0.0.1, never on the network: no other machine can use them.'],
+        ['A real proxy, nothing else', 'The proxy port only accepts proxy requests (full URL or CONNECT). A web page aiming at 127.0.0.1:8888 (DNS rebinding) gets a 400. It also refuses to relay to its own ports.'],
+        ['API: one page only', 'Host header 127.0.0.1 or localhost only, CORS limited to https://duvoux.net and the --origin you add (--no-default-origin drops duvoux.net), and a random token printed at start, checked in constant time on every request. The link carries it in the URL fragment (#…), which browsers never send to a server; the page keeps it in the tab’s sessionStorage.'],
+        ['Capture off at start', 'Without --capture, the bridge relays HTTP and tunnels HTTPS without looking or recording anything, until you click “capture” in the page.'],
+        ['Memory only', 'Captured exchanges stay in the bridge’s memory (--max-flows, 1,000 by default, oldest dropped first; bodies cut at --max-body, 2 MiB). Nothing is written to disk; it is all gone at Ctrl+C. The HAR export is a file you download yourself, with a box to mask cookies and authentication headers.'],
+        ['Passthrough', 'The hosts of this list (--passthrough or the page) are never decrypted: the bridge only sees their name and the volume. Useful for apps that pin their certificate, and for everything that is not part of your debugging (bank, messaging…).'],
+        ['Servers verified', 'Upstream, the bridge checks certificates like a normal client. --upstream-ca adds your own authority; --insecure-upstream (for a dev server) turns checking off and the page shows it in red.'],
+        ['Local mapping', 'A local mapping answers with the text typed in the page, or with a file read only from ~/.config/proxy-explorer/map/ (a plain name, no path): the page cannot make the bridge read any other file.'],
+      ] },
+      { h: 'The certificate authority', list: [
+        'Created by the bridge at first start, on your machine: EC P-256 key, valid 2 years, cannot create an intermediate authority (path length 0), with a random suffix in its name (“Proxy Explorer local CA 3fa9c1”) to recognise it in your trust store.',
+        'Its key ca-key.pem has mode 600, in a ~/.config/proxy-explorer folder with mode 700. The bridge refuses to start if another user can read it or if it belongs to someone else. It is never sent to the page: the API only serves the public certificate ca.pem and its fingerprints.',
+        'Site certificates are signed on the fly, with a fresh key at each start, kept in memory and in a private temporary folder deleted when it stops.',
+        'The bridge installs it nowhere and touches neither the trust store nor the system proxy settings. You decide who accepts it: preferably one application (curl --cacert, NODE_EXTRA_CA_CERTS, REQUESTS_CA_BUNDLE, a dedicated Firefox profile), otherwise the system trust store, knowing how to remove it afterwards.',
+      ] },
+      { h: 'The risks that remain', list: [
+        'While the authority is trusted somewhere, anyone who got ca-key.pem could impersonate any site to that program or this machine. Remove it from the trust store when you are done, and delete it (--remove-ca).',
+        'Captured exchanges hold your secrets: session cookies, tokens, passwords sent inside HTTPS. They show in the page and go into a HAR export unless you tick “mask”. Do not share a HAR without reading it first.',
+        'Any program on your machine can use the proxy while it runs, like any local proxy. It gets nothing more: capture and rules are only driven through the API, with the token.',
+        'The page you open: a page whose origin the bridge accepts can read the captured exchanges and set rules. The /proxy pages are static files on S3 behind CloudFront, with no server-side code or database; changing them would take access to the AWS account that hosts them, or a trapped npm dependency at build time. To rule this out, build the page yourself and start the bridge with --no-default-origin --origin http://localhost:4321.',
+        'Captured content comes from arbitrary servers: the page always escapes it and never interprets it. A captured HTML page shows as text, its scripts do not run; images are shown in an <img> tag, which runs nothing, SVG included.',
+        'If you point the system proxy at 127.0.0.1:8888, turn that setting off before stopping the bridge, or nothing gets out of the machine any more.',
+      ] },
+      { h: 'Uninstall everything', steps: [
+        ['1. Stop the bridge', 'Ctrl+C in its terminal. The captures go with it.'],
+        ['2. Turn proxy settings off', 'The ones you made: HTTP(S)_PROXY variables, browser profile, and on macOS: networksetup -setwebproxystate Wi-Fi off && networksetup -setsecurewebproxystate Wi-Fi off'],
+        ['3. Remove the authority from the trust store', 'macOS: security find-certificate -a -c "Proxy Explorer local CA" -Z ~/Library/Keychains/login.keychain-db (note the SHA-1), then security delete-certificate -Z <SHA-1> ~/Library/Keychains/login.keychain-db. Debian/Ubuntu: sudo rm /usr/local/share/ca-certificates/proxy-explorer.crt && sudo update-ca-certificates --fresh. Fedora/RHEL: sudo rm /etc/pki/ca-trust/source/anchors/proxy-explorer.pem && sudo update-ca-trust. Windows: certutil -user -delstore Root <SHA-1>. Firefox: Settings → Certificates → Authorities → “Proxy Explorer local CA” → Delete.'],
+        ['4. Delete the authority', 'python3 proxy-bridge.py --remove-ca (deletes ca.pem and ca-key.pem), or rm -r ~/.config/proxy-explorer to erase everything, mapping files included.'],
+        ['5. Delete the bridge', 'rm proxy-bridge.py. It installed nothing else.'],
+      ] },
+      { h: 'Outbound calls', list: [
+        'The bridge only connects to the servers your applications ask for, and to those of your remote mappings. No telemetry, no automatic update.',
+        'In the browser, the Content-Security-Policy of /proxy only allows connections to the site itself and the loopback (127.0.0.1, localhost).',
+      ] },
+      { h: 'What duvoux.net sees', list: [
+        'The usual CloudFront access logs: IP address, browser and paths loaded (never the #fragment). They feed a private statistics page.',
+        'No analytics script, no cookie, no tracker on /proxy. The site loads the JetBrains Mono font from Google Fonts.',
+      ] },
+      { h: 'Report a problem', p: ['Write to contact@duvoux.net.'] },
+    ],
+  },
+  es: {
+    title: 'Seguridad de /proxy',
+    intro: 'Un proxy que descifra HTTPS ve todo lo que pasa por él: contraseñas, cookies, tokens. Este solo se ejecuta en su máquina, para sus propias aplicaciones. Esto es lo que hace, lo que rechaza, los riesgos que quedan y cómo retirarlo todo.',
+    back: '← volver al proxy',
+    demo: 'probar la demo sin puente',
+    check: 'Compruebe que el puente descargado es este:',
+    repo: 'Código fuente (página y puente, licencia MIT):',
+    noRepo: 'El repositorio público del código (página y puente) está en preparación.',
+    blocks: [
+      { h: 'Quién habla con quién', p: ['Su aplicación → proxy en 127.0.0.1:8888 → el servidor al que quería llegar. La página → API del puente en 127.0.0.1:8798 (con un token) → los intercambios capturados, guardados en memoria.', 'Nada pasa por duvoux.net: el sitio solo sirve archivos estáticos (HTML, JS, CSS y el script del puente). Nunca recibe su tráfico, ni los intercambios capturados, ni el token del puente, ni la autoridad de certificación.'] },
+      { h: 'Las protecciones del puente', rows: [
+        ['Solo bucle local', 'El proxy y la API escuchan en 127.0.0.1, nunca en la red: ninguna otra máquina puede usarlos.'],
+        ['Un proxy de verdad, nada más', 'El puerto del proxy solo acepta peticiones de proxy (URL completa o CONNECT). Una página web que apuntara a 127.0.0.1:8888 (DNS rebinding) recibe un 400. También se niega a retransmitir hacia sus propios puertos.'],
+        ['API: una sola página', 'Cabecera Host 127.0.0.1 o localhost solamente, CORS limitado a https://duvoux.net y a los --origin que añada (--no-default-origin retira duvoux.net), y un token aleatorio mostrado al arrancar, verificado en tiempo constante en cada petición. El enlace lo lleva en el fragmento de la URL (#…), que el navegador nunca envía a un servidor; la página lo guarda en el sessionStorage de la pestaña.'],
+        ['Captura apagada al inicio', 'Sin --capture, el puente retransmite HTTP y pasa HTTPS en túnel sin mirar ni registrar nada, mientras no pulse «captura» en la página.'],
+        ['Solo en memoria', 'Los intercambios capturados quedan en la memoria del puente (--max-flows, 1000 por defecto, los más antiguos se eliminan primero; cuerpos cortados en --max-body, 2 MiB). Nada se escribe en disco; todo desaparece con Ctrl+C. La exportación HAR es un archivo que usted descarga, con una casilla para ocultar cookies y cabeceras de autenticación.'],
+        ['Passthrough', 'Los hosts de esta lista (--passthrough o la página) nunca se descifran: el puente solo ve su nombre y el volumen. Útil para las aplicaciones que fijan su certificado, y para todo lo que no forma parte de su depuración (banco, mensajería…).'],
+        ['Servidores verificados', 'Del lado del servidor, el puente verifica los certificados como un cliente normal. --upstream-ca añade su propia autoridad; --insecure-upstream (para un servidor de desarrollo) desactiva la verificación y la página lo muestra en rojo.'],
+        ['Mapeo local', 'Un mapeo local responde con el texto escrito en la página, o con un archivo leído únicamente en ~/.config/proxy-explorer/map/ (un nombre simple, sin ruta): la página no puede hacer leer otro archivo al puente.'],
+      ] },
+      { h: 'La autoridad de certificación', list: [
+        'Creada por el puente al primer arranque, en su máquina: clave EC P-256, válida 2 años, no puede crear una autoridad intermedia (path length 0), con un sufijo aleatorio en su nombre («Proxy Explorer local CA 3fa9c1») para reconocerla en su almacén.',
+        'Su clave ca-key.pem está en modo 600, en una carpeta ~/.config/proxy-explorer en modo 700. El puente se niega a arrancar si otro usuario puede leerla o si pertenece a otra persona. Nunca se envía a la página: la API solo sirve el certificado público ca.pem y sus huellas.',
+        'Los certificados de los sitios se firman al vuelo, con una clave nueva en cada arranque, guardada en memoria y en una carpeta temporal privada que se borra al parar.',
+        'El puente no la instala en ningún sitio y no toca ni el almacén de certificados ni la configuración de proxy del sistema. Usted decide quién la acepta: preferiblemente una sola aplicación (curl --cacert, NODE_EXTRA_CA_CERTS, REQUESTS_CA_BUNDLE, un perfil de Firefox dedicado), si no el almacén del sistema, sabiendo retirarla después.',
+      ] },
+      { h: 'Los riesgos que quedan', list: [
+        'Mientras la autoridad sea de confianza en algún sitio, quien obtuviera ca-key.pem podría hacerse pasar por cualquier sitio ante ese programa o esta máquina. Retírela del almacén cuando termine y bórrela (--remove-ca).',
+        'Los intercambios capturados contienen sus secretos: cookies de sesión, tokens, contraseñas enviadas dentro del HTTPS. Se muestran en la página y van a una exportación HAR si no marca «ocultar». No comparta un HAR sin haberlo releído.',
+        'Cualquier programa de su máquina puede usar el proxy mientras funciona, como cualquier proxy local. No obtiene nada más: la captura y las reglas solo se controlan por la API, con el token.',
+        'La página que abre: una página cuyo origen acepta el puente puede leer los intercambios capturados y fijar reglas. Las páginas de /proxy son archivos estáticos en S3 detrás de CloudFront, sin código del lado del servidor ni base de datos; modificarlas requeriría acceso a la cuenta AWS que las aloja, o una dependencia npm trampeada en el build. Para descartarlo, construya la página usted mismo y lance el puente con --no-default-origin --origin http://localhost:4321.',
+        'El contenido capturado viene de servidores cualesquiera: la página siempre lo escapa y nunca lo interpreta. Una página HTML capturada se muestra como texto, sus scripts no se ejecutan; las imágenes se muestran en una etiqueta <img>, que no ejecuta nada, SVG incluido.',
+        'Si configura el proxy del sistema en 127.0.0.1:8888, desactive ese ajuste antes de detener el puente: si no, ya no sale nada de la máquina.',
+      ] },
+      { h: 'Desinstalarlo todo', steps: [
+        ['1. Detener el puente', 'Ctrl+C en su terminal. Las capturas desaparecen con él.'],
+        ['2. Desactivar los ajustes de proxy', 'Los que haya hecho: variables HTTP(S)_PROXY, perfil de navegador, y en macOS: networksetup -setwebproxystate Wi-Fi off && networksetup -setsecurewebproxystate Wi-Fi off'],
+        ['3. Retirar la autoridad del almacén', 'macOS: security find-certificate -a -c "Proxy Explorer local CA" -Z ~/Library/Keychains/login.keychain-db (anote el SHA-1), luego security delete-certificate -Z <SHA-1> ~/Library/Keychains/login.keychain-db. Debian/Ubuntu: sudo rm /usr/local/share/ca-certificates/proxy-explorer.crt && sudo update-ca-certificates --fresh. Fedora/RHEL: sudo rm /etc/pki/ca-trust/source/anchors/proxy-explorer.pem && sudo update-ca-trust. Windows: certutil -user -delstore Root <SHA-1>. Firefox: Ajustes → Certificados → Autoridades → «Proxy Explorer local CA» → Eliminar.'],
+        ['4. Borrar la autoridad', 'python3 proxy-bridge.py --remove-ca (borra ca.pem y ca-key.pem), o rm -r ~/.config/proxy-explorer para borrarlo todo, archivos de mapeo incluidos.'],
+        ['5. Borrar el puente', 'rm proxy-bridge.py. No ha instalado nada más.'],
+      ] },
+      { h: 'Llamadas al exterior', list: [
+        'El puente solo se conecta a los servidores que piden sus aplicaciones, y a los de sus mapeos remotos. Sin telemetría, sin actualización automática.',
+        'En el navegador, la Content-Security-Policy de /proxy solo permite conexiones hacia el propio sitio y el bucle local (127.0.0.1, localhost).',
+      ] },
+      { h: 'Lo que ve duvoux.net', list: [
+        'Los registros de acceso habituales de CloudFront: dirección IP, navegador y rutas cargadas (nunca el #fragmento). Alimentan una página privada de estadísticas.',
+        'Ningún script de análisis, ninguna cookie, ningún rastreador en /proxy. El sitio carga la fuente JetBrains Mono desde Google Fonts.',
+      ] },
+      { h: 'Informar de un problema', p: ['Escriba a contact@duvoux.net.'] },
+    ],
+  },
+};
+const T = C[lang];
+const code = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-terminal-cyan break-all';
+---
+
+<article class="font-mono text-sm text-terminal-white space-y-6">
+  <h1 class="text-2xl text-terminal-green font-bold">🔒 {T.title}</h1>
+  <p>{T.intro}</p>
+  <p class="flex flex-wrap gap-3 text-xs">
+    <a href={page} class="text-terminal-green underline">{T.back}</a>
+    <a href={`${page}#demo`} class="text-terminal-yellow underline">{T.demo}</a>
+  </p>
+
+  <section class="border border-terminal-green/30 rounded p-4 space-y-2">
+    <p class="text-terminal-dim">proxy-bridge.py · {kib} KiB · {lines} {({ fr: 'lignes', en: 'lines', es: 'líneas' })[lang]} · SHA-256</p>
+    <p><code class={code}>{sha}</code></p>
+    <p class="text-terminal-dim">{T.check}</p>
+    <p><code class={code}>curl -s https://duvoux.net/proxy/proxy-bridge.py | shasum -a 256</code></p>
+    {REPO ? <p class="text-terminal-dim">{T.repo} <a href={REPO} class="text-terminal-cyan underline">{REPO.replace('https://', '')}</a></p>
+          : <p class="text-terminal-dim">{T.noRepo}</p>}
+  </section>
+
+  {T.blocks.map((b) => (
+    <section>
+      <h2 class="text-lg text-terminal-green font-bold mb-2">{b.h}</h2>
+      {b.p?.map((t) => <p class="mb-2">{t}</p>)}
+      {b.rows && (
+        <dl class="grid gap-x-4 gap-y-2 sm:grid-cols-[12rem_1fr]">
+          {b.rows.map(([k, v]) => (<><dt class="text-terminal-cyan">{k}</dt><dd>{v}</dd></>))}
+        </dl>
+      )}
+      {b.steps && (
+        <dl class="space-y-2">
+          {b.steps.map(([k, v]) => (<div><dt class="text-terminal-yellow font-bold">{k}</dt><dd class="break-words">{v}</dd></div>))}
+        </dl>
+      )}
+      {b.list && <ul class="list-disc ml-5 space-y-1">{b.list.map((t) => <li>{t}</li>)}</ul>}
+    </section>
+  ))}
+</article>
