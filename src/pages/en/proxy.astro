@@ -1,6 +1,8 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import ProxyExplorer from '../../components/ProxyExplorer.astro';
+import ToolIntro from '../../components/ToolIntro.astro';
+import ToolMap from '../../components/ToolMap.astro';
 ---
 
 <Layout lang="en" title="HTTP(S) proxy" description="HTTP(S) debugging proxy for your own applications, Charles or mitmproxy style: live exchanges, HTTPS decrypted by a local authority, breakpoints, replay, mapping, throttling, HAR and curl export, through a small local bridge.">
@@ -12,8 +14,12 @@ import ProxyExplorer from '../../components/ProxyExplorer.astro';
         <a href="/es/proxy" class="text-xs border border-terminal-yellow/50 text-terminal-yellow hover:bg-terminal-yellow/10 px-3 py-1 rounded">Español</a>
       </div>
     </div>
-    <h1 class="text-3xl text-terminal-green font-bold mb-2">🔀 HTTP(S) proxy</h1>
-    <p class="text-terminal-dim text-sm mb-6">A debugging proxy that runs on your machine, to see and change what your own applications exchange over HTTP and HTTPS, Charles or mitmproxy style: the live list of exchanges (method, host, status, size, time), request and response details (headers, formatted bodies), filters and search; breakpoints to edit a request before it is sent or a response before it goes back; replay, with or without changes; local mapping (answer with your own content) and remote mapping (to another server); bandwidth limits; HAR and curl export; and plain tunnels, never decrypted, for the domains you choose. Capture stays off until you turn it on, and HTTPS is only decrypted for the applications that trust the certificate authority created on your machine. Through a small local bridge: your traffic does not go through this site.</p>
+    <ToolIntro lang="en" mark="🔀" title="HTTP(S) proxy" lead="See and change what your own applications exchange over HTTP and HTTPS. Your traffic stays on your machine."
+      text={`A debugging proxy that runs on your machine, to see and change what your own applications exchange over HTTP and HTTPS, Charles or mitmproxy style: the live list of exchanges (method, host, status, size, time), request and response details (headers, formatted bodies), filters and search; breakpoints to edit a request before it is sent or a response before it goes back; replay, with or without changes; local mapping (answer with your own content) and remote mapping (to another server); bandwidth limits; HAR and curl export; and plain tunnels, never decrypted, for the domains you choose. Capture stays off until you turn it on, and HTTPS is only decrypted for the applications that trust the certificate authority created on your machine. Through a small local bridge: your traffic does not go through this site.`} />
+    <ToolMap label="What the proxy sees in the demo" links={[['app', 'px', 'lit'], ['px', 'cdn'], ['px', 'api', 'lit'], ['px', 'bank']]} nodes={{
+      app: { at: [0, 1], name: 'Applications', text: 'HTTP(S) traffic' }, px: { at: [1, 1], name: 'Local proxy', text: '127.0.0.1:8888', state: 'on' },
+      cdn: { at: [2, 0], name: 'CDN', text: 'cdn.example.dev' }, api: { at: [2, 1], name: 'API', text: '404 on /users/42', state: 'bad' }, bank: { at: [2, 2], name: 'bank.example', text: 'tunnel, not read' },
+    }} />
     <ProxyExplorer lang="en" />
   </main>
 </Layout>

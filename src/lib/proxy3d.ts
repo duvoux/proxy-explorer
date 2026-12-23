@@ -4,6 +4,7 @@
 // Same Babylon.js scene as /k8s, /ceph and /aws (k8s3dScene.ts), downloaded the first time this view opens.
 
 import { isLite, whenSized, QUALITIES, savedQuality, saveQuality, type Quality } from './render3d';
+import { foldAside } from './controlRoom';
 import { bytes, escapeHtml, type FlowSummary } from './proxy';
 import type { Cluster3DScene, Flow3D, FlowVerdict, Node3D, Pick3D, Pod3D, PodState, Svc3D, World } from './k8s3dScene';
 
@@ -20,7 +21,7 @@ const CLIENT = '~client';
 
 const L = {
   fr: {
-    render: 'Rendu', qualities: { auto: 'auto', high: 'complet', low: 'léger' }, why: { auto: 'auto', forced: 'choisi', touch: 'appareil tactile' } as Record<string, string>, liteOn: 'rendu léger', liteOff: 'rendu complet',
+    settings: 'Commandes et réglages', render: 'Rendu', qualities: { auto: 'auto', high: 'complet', low: 'léger' }, why: { auto: 'auto', forced: 'choisi', touch: 'appareil tactile' } as Record<string, string>, liteOn: 'rendu léger', liteOff: 'rendu complet',
     loading: 'chargement du moteur 3D…', noGl: 'WebGL indisponible dans ce navigateur : utilisez la liste.',
     home: 'recentrer', full: 'plein écran', client: 'client (vos applications)',
     help: 'glisser : tourner · ctrl/clic droit : déplacer · molette ou +/- : zoom · clic sur un hôte : filtrer la liste · clic sur le client : tout afficher',
@@ -32,7 +33,7 @@ const L = {
     top: 'Hôtes les plus actifs', all: 'tout afficher', xch: 'échange(s)', vol: 'volume', last: 'dernier', filtered: 'liste filtrée sur', more: (n: number) => `${n} hôte(s) de plus non affiché(s)`,
   },
   en: {
-    render: 'Rendering', qualities: { auto: 'auto', high: 'full', low: 'light' }, why: { auto: 'auto', forced: 'chosen', touch: 'touch device' } as Record<string, string>, liteOn: 'light rendering', liteOff: 'full rendering',
+    settings: 'Controls and settings', render: 'Rendering', qualities: { auto: 'auto', high: 'full', low: 'light' }, why: { auto: 'auto', forced: 'chosen', touch: 'touch device' } as Record<string, string>, liteOn: 'light rendering', liteOff: 'full rendering',
     loading: 'loading the 3D engine…', noGl: 'WebGL is not available in this browser: use the list.',
     home: 'recenter', full: 'full screen', client: 'client (your apps)',
     help: 'drag: rotate · ctrl/right drag: pan · wheel or +/-: zoom · click a host: filter the list · click the client: show all',
@@ -44,7 +45,7 @@ const L = {
     top: 'Busiest hosts', all: 'show all', xch: 'exchange(s)', vol: 'volume', last: 'last', filtered: 'list filtered on', more: (n: number) => `${n} more host(s) not shown`,
   },
   es: {
-    render: 'Renderizado', qualities: { auto: 'auto', high: 'completo', low: 'ligero' }, why: { auto: 'auto', forced: 'elegido', touch: 'dispositivo táctil' } as Record<string, string>, liteOn: 'renderizado ligero', liteOff: 'renderizado completo',
+    settings: 'Controles y ajustes', render: 'Renderizado', qualities: { auto: 'auto', high: 'completo', low: 'ligero' }, why: { auto: 'auto', forced: 'elegido', touch: 'dispositivo táctil' } as Record<string, string>, liteOn: 'renderizado ligero', liteOff: 'renderizado completo',
     loading: 'cargando el motor 3D…', noGl: 'WebGL no está disponible en este navegador: use la lista.',
     home: 'recentrar', full: 'pantalla completa', client: 'cliente (sus aplicaciones)',
     help: 'arrastrar: girar · ctrl/clic derecho: desplazar · rueda o +/-: zoom · clic en un host: filtrar la lista · clic en el cliente: mostrar todo',
@@ -129,6 +130,26 @@ export interface Proxy3DOptions {
   onFilter: (q: string) => void;
 }
 
+/** Puts the new list in place while keeping each host's button: a refresh between press and release, or under the
+    keyboard focus, must not lose the click */
+function syncHosts(ul: Element, html: string) {
+  const next = document.createElement('ul');
+  next.innerHTML = html;
+  const key = (li: Element) => li.querySelector<HTMLElement>('[data-host]')?.dataset.host ?? '';
+  const old = new Map([...ul.children].map((li) => [key(li), li]));
+  const wanted = [...next.children].map((li) => {
+    const had = old.get(key(li));
+    if (!had) return li;
+    if (had.innerHTML !== li.innerHTML) {
+      const [a, b] = [had.firstElementChild, li.firstElementChild];
+      if (a && b) { a.className = b.className; a.innerHTML = b.innerHTML; } else had.innerHTML = li.innerHTML;
+    }
+    return had;
+  });
+  for (const li of [...ul.children]) if (!wanted.includes(li)) li.remove();
+  wanted.forEach((li, i) => { if (ul.children[i] !== li) ul.insertBefore(li, ul.children[i] ?? null); });
+}
+
 export class Proxy3DView {
   private T: (typeof L)['fr'];
   private scene: Cluster3DScene | null = null;
@@ -161,7 +182,7 @@ export class Proxy3DView {
             <button data-act="full" type="button" class="${btn} bg-black/60">⛶ ${T.full}</button>
           </div>
         </div>
-        <aside class="space-y-3 text-xs">
+        <aside data-legend class="space-y-3 text-xs">
           <label class="flex items-center justify-between gap-2 text-terminal-dim">${T.groupBy}<select data-group class="${field}">${GROUPS.map((g) => `<option value="${g}">${T.groups[g]}</option>`).join('')}</select></label>
           <ul class="space-y-0.5 text-terminal-white">
             ${LEGEND.map((s) => `<li class="flex items-center gap-2">${dot(STATE_COLORS[s])}${T.states[s]} <span data-count="${s}" class="text-terminal-dim ml-auto"></span></li>`).join('')}
@@ -171,13 +192,14 @@ export class Proxy3DView {
           </ul>
           <p class="text-terminal-dim">${T.size} · ${T.live}</p>
           <div><p class="text-terminal-dim mb-1">${T.top} <button type="button" data-act="all" class="${btn} ml-1">${T.all}</button></p><ul data-hosts class="space-y-0.5"></ul></div>
-          <p class="text-terminal-dim">${T.help}</p>
-          <label class="flex items-center justify-between gap-2 text-terminal-dim">${T.render}<select data-quality class="${field}">${QUALITIES.map((q) => `<option value="${q}">${T.qualities[q]}</option>`).join('')}</select></label>
+          <p data-help class="text-terminal-dim">${T.help}</p>
+          <label data-qwrap class="flex items-center justify-between gap-2 text-terminal-dim">${T.render}<select data-quality class="${field}">${QUALITIES.map((q) => `<option value="${q}">${T.qualities[q]}</option>`).join('')}</select></label>
           <p data-diag class="text-terminal-dim break-words"></p>
           <div data-info class="border border-terminal-green/20 rounded p-2 text-terminal-white whitespace-pre-wrap break-words">${T.pick}</div>
         </aside>
       </div>`;
     const q = <E extends HTMLElement>(s: string) => el.querySelector(s) as E;
+    foldAside(el.querySelector('aside'), [q('[data-help]'), q('[data-qwrap]'), q('[data-diag]')], T.settings);
     this.canvas = q('[data-canvas]');
     this.tip = q('[data-tip]');
     this.info = q('[data-info]');
@@ -336,7 +358,7 @@ export class Proxy3DView {
       if (e) e.textContent = counts[s] ? String(counts[s]) : '';
     }
     const top = hosts.slice(0, 8).map((h) => `<li><button type="button" data-host="${escapeHtml(h.key)}" class="w-full flex items-center gap-2 rounded px-1 border border-transparent hover:border-terminal-green/40 text-left text-terminal-white"><span class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background:${STATE_COLORS[h.state]}"></span><span class="truncate">${escapeHtml(h.key)}</span><span class="ml-auto text-terminal-dim">${h.n} · ${escapeHtml(bytes(h.bytes))}</span></button></li>`).join('');
-    if (top !== this.hostsHtml) { (this.el.querySelector('[data-hosts]') as HTMLElement).innerHTML = top; this.hostsHtml = top; }
+    if (top !== this.hostsHtml) { this.hostsHtml = top; syncHosts(this.el.querySelector('[data-hosts]')!, top); }
     const n = all.reduce((a, h) => a + h.n, 0);
     const st = all.length ? T.status(all.length, n, flows.length) + (all.length > hosts.length ? ` · ${T.more(all.length - hosts.length)}` : '') : T.empty;
     this.setStatus(st, counts.bad > 0);

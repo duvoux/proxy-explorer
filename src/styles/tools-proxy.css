@@ -1,0 +1,103 @@
+/* /proxy in the control room: the list of exchanges and the chosen one side by side, statuses in the colours of the
+   other tools, rules as four calm forms, commands ready to copy. */
+html.topic-theme[data-topic='tools'] #px-connect .px-demo { display: none; }
+html.topic-theme[data-topic='tools'] #px-connect .lk-primary + span { display: block; margin-top: 8px; }
+html.topic-theme[data-topic='tools'] #px-connect .lk-primary::first-letter { text-transform: uppercase; }
+html.topic-theme[data-topic='tools'] #px-connect code { border: 0; background: var(--lk-mark); color: var(--lk-ink); }
+html.topic-theme[data-topic='tools'] #px-connect summary { padding: 6px 0; color: var(--t-blue); font-size: 0.9375rem; }
+
+/* ── state line and filters ── */
+html.topic-theme[data-topic='tools'] #px #px-proxy { font-family: var(--lk-mono); font-size: 0.8125rem; color: var(--lk-ink); }
+html.topic-theme[data-topic='tools'] main #px #px-capture.text-terminal-red { border-color: var(--t-red); color: var(--t-red); }
+html.topic-theme[data-topic='tools'] #px #px-badges { flex-wrap: wrap; font-size: 0.875rem; }
+html.topic-theme[data-topic='tools'] #px-app > [data-view] { min-width: 0; }
+html.topic-theme[data-topic='tools'] #px .lk-tools { gap: 8px; }
+html.topic-theme[data-topic='tools'] main #px #px-filter { flex: 1 1 18rem; width: auto; font-family: var(--lk-mono); font-size: 0.875rem; }
+html.topic-theme[data-topic='tools'] #px #px-kinds { order: 3; flex: 1 0 100%; gap: 6px; }
+html.topic-theme[data-topic='tools'] #px #px-count { font-variant-numeric: tabular-nums; }
+
+html.topic-theme[data-topic='tools'] main #px .chip[aria-pressed='true'] { background: var(--lk-on); border-color: var(--lk-on); color: var(--lk-on-ink); }
+html.topic-theme[data-topic='tools'] main #px .lk-side button:not(#_) { white-space: normal; line-height: 1.25; }
+
+/* ── list and detail ── */
+html.topic-theme[data-topic='tools'] #px .px-work { gap: 12px; }
+@media (min-width: 1024px) { html.topic-theme[data-topic='tools'] #px .px-work { grid-template-columns: minmax(0, 13fr) minmax(0, 9fr); } }
+html.topic-theme[data-topic='tools'] #px :is(#px-list, #px-detail) { border-color: var(--lk-line); }
+html.topic-theme[data-topic='tools'] #px #px-list th { padding: 9px 10px; }
+html.topic-theme[data-topic='tools'] #px #px-list td { padding: 7px 10px; font-size: 0.875rem; }
+html.topic-theme[data-topic='tools'] #px #px-list td:is(:nth-child(4), :nth-child(5)) { color: var(--lk-ink); }
+html.topic-theme[data-topic='tools'] #px #px-list td:nth-child(4) { font-weight: 500; }
+html.topic-theme[data-topic='tools'] #px #px-list td:nth-child(5) { max-width: 13rem; color: var(--lk-soft); }
+html.topic-theme[data-topic='tools'] #px #px-list td:nth-child(2) { font-family: var(--lk-mono); font-size: 0.8125rem; }
+html.topic-theme[data-topic='tools'] #px tbody tr:hover { background: var(--lk-mark); }
+html.topic-theme[data-topic='tools'] #px tbody tr[aria-selected='true'] { background: color-mix(in srgb, var(--lk-lime) 24%, transparent); }
+html.topic-theme[data-topic='tools'] #px tbody tr.paused:not([aria-selected='true']) { background: color-mix(in srgb, var(--t-yellow) 14%, transparent); }
+html.topic-theme[data-topic='tools'] #px #px-empty { padding: 28px 24px; font-size: 0.9375rem; overflow-wrap: anywhere; }
+html.topic-theme[data-topic='tools'] #px #px-detail > .sticky { padding: 14px 16px 10px; border-color: var(--lk-line); background: var(--lk-panel); }
+html.topic-theme[data-topic='tools'] #px #px-detail > .sticky > p:first-child { font-family: var(--lk-mono); font-size: 0.875rem; }
+html.topic-theme[data-topic='tools'] #px #px-detail > .sticky > p:first-child .text-terminal-cyan { color: var(--lk-ink); }
+html.topic-theme[data-topic='tools'] #px #px-dacts { gap: 4px; margin-left: -8px; }
+html.topic-theme[data-topic='tools'] main #px #px-dacts button { min-height: 30px; padding: 3px 9px; border-color: transparent; background: none; color: var(--lk-soft); font-size: 0.875rem; }
+html.topic-theme[data-topic='tools'] main #px #px-dacts button:hover { background: var(--lk-mark); color: var(--lk-ink); }
+html.topic-theme[data-topic='tools'] #px #px-detail > :not(.sticky) { padding: 14px 16px; }
+html.topic-theme[data-topic='tools'] #px #px-detail h4 { margin-bottom: 6px; color: var(--lk-ink); font-size: 0.9375rem; font-weight: 600; }
+html.topic-theme[data-topic='tools'] #px .hdr tr { cursor: default; }
+html.topic-theme[data-topic='tools'] #px .hdr td { padding: 5px 12px 5px 0; font-family: var(--lk-mono); font-size: 0.8125rem; }
+html.topic-theme[data-topic='tools'] #px .hdr td:first-child { color: var(--lk-soft); }
+html.topic-theme[data-topic='tools'] #px pre.body { padding: 12px 14px; border: 1px solid var(--lk-line); border-radius: 8px; background: var(--lk-deep); color: var(--lk-ink); }
+html.topic-theme[data-topic='tools'] #px .pj-s { color: var(--lk-main); }
+html.topic-theme[data-topic='tools'] #px .px-bar { height: 10px; background: var(--lk-main); }
+html.topic-theme[data-topic='tools'] main #px [data-act='send'], html.topic-theme[data-topic='tools'] main #px [data-act='do-replay'] { border-color: var(--lk-lime); background: var(--lk-lime); color: #17200a; }
+html.topic-theme[data-topic='tools'] main #px [data-act].text-terminal-red { color: var(--t-red); }
+
+/* ── rules ── */
+html.topic-theme[data-topic='tools'] #px #px-rules { gap: 14px; align-items: start; }
+html.topic-theme[data-topic='tools'] #px #px-rules > section { padding: 18px 20px; }
+html.topic-theme[data-topic='tools'] #px #px-rules > section > * { margin: 0 0 12px; }
+html.topic-theme[data-topic='tools'] #px #px-rules > section > :last-child { margin-bottom: 0; }
+html.topic-theme[data-topic='tools'] #px #px-rules h3 { font-size: 1.0625rem; margin-bottom: 4px; }
+html.topic-theme[data-topic='tools'] #px #px-rules li { padding: 6px 0; border-top: 1px solid var(--lk-line); }
+html.topic-theme[data-topic='tools'] #px #px-rules form [name='match'] { min-width: 12rem; }
+html.topic-theme[data-topic='tools'] #px textarea { padding: 9px 12px; }
+
+/* ── certificate and set-up: prose, then commands ── */
+html.topic-theme[data-topic='tools'] #px .px-doc { max-width: 980px; padding: 24px 28px; color: var(--lk-ink); font-size: 0.9375rem; line-height: 1.6; }
+html.topic-theme[data-topic='tools'] #px .px-doc p { max-width: 74ch; }
+html.topic-theme[data-topic='tools'] #px .px-doc h3 { padding-top: 14px; font-size: 1.0625rem; }
+html.topic-theme[data-topic='tools'] #px .px-doc :is(dt, .text-terminal-dim) { color: var(--lk-soft); }
+html.topic-theme[data-topic='tools'] #px .px-doc p.text-terminal-green { margin-top: 18px; font-size: 0.9375rem; }
+html.topic-theme[data-topic='tools'] #px .px-doc #px-ca-info dd { font-family: var(--lk-mono); font-size: 0.8125rem; color: var(--lk-ink); }
+html.topic-theme[data-topic='tools'] main #px .px-doc code { display: inline-block; max-width: 100%; padding: 5px 10px; border: 1px solid var(--lk-line); border-radius: 7px; background: var(--lk-deep); color: var(--lk-ink); font-size: 0.8125rem; line-height: 1.55; }
+html.topic-theme[data-topic='tools'] main #px .px-doc dd > code { display: block; }
+
+/* ── 3D ── */
+html.topic-theme[data-topic='tools'] #px #px-3dview { margin-bottom: 14px; }
+html.topic-theme[data-topic='tools'] #px [data-legend] :is(li, label) { font-size: 0.875rem; }
+html.topic-theme[data-topic='tools'] #px [data-legend] li > span { box-shadow: none !important; }
+html.topic-theme[data-topic='tools'] #px .cr-more { color: var(--lk-soft); }
+html.topic-theme[data-topic='tools'] #px .cr-more > summary { padding: 6px 0; color: var(--t-blue); }
+html.topic-theme[data-topic='tools'] #px .cr-more > :not(summary) { margin-top: 10px; }
+
+@media (max-width: 1023px) {
+  html.topic-theme[data-topic='tools'] #px #px-detail { scroll-margin-top: 64px; }
+  html.topic-theme[data-topic='tools'] #px #px-list { height: 48vh !important; }
+}
+@media (max-width: 640px) {
+  html.topic-theme[data-topic='tools'] #px #px-kinds { flex-wrap: nowrap; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+  html.topic-theme[data-topic='tools'] #px #px-kinds button { flex: none; }
+  html.topic-theme[data-topic='tools'] #px .lk-tools > span.ml-auto { display: contents; }
+  html.topic-theme[data-topic='tools'] #px .lk-tools label { order: 2; flex: 1 0 100%; }
+  html.topic-theme[data-topic='tools'] main #px #px-filter { flex-basis: 100%; }
+  html.topic-theme[data-topic='tools'] #px #px-count { margin-right: auto; }
+  html.topic-theme[data-topic='tools'] main #px .lk-side button:not(#_) { white-space: nowrap; }
+  /* number, type, size and time stay in the detail */
+  html.topic-theme[data-topic='tools'] #px #px-list :is(th, td):is(:nth-child(1), :nth-child(6), :nth-child(7), :nth-child(8)) { display: none; }
+  html.topic-theme[data-topic='tools'] #px #px-list table { table-layout: fixed; }
+  html.topic-theme[data-topic='tools'] #px #px-list :is(th, td) { overflow: hidden; padding: 9px 8px; text-overflow: ellipsis; }
+  html.topic-theme[data-topic='tools'] #px #px-list th:nth-child(2) { width: 72px; }
+  html.topic-theme[data-topic='tools'] #px #px-list th:nth-child(3) { width: 58px; }
+  html.topic-theme[data-topic='tools'] #px .px-doc { padding: 18px 16px; }
+  html.topic-theme[data-topic='tools'] main #px #px-dacts button { min-height: 40px; }
+}
+
+html.topic-theme[data-topic='tools'] #px :is([class*='text-[11px]'], [class*='text-[10px]']) { font-size: 0.8125rem; }

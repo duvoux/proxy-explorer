@@ -106,7 +106,7 @@ never receives your traffic, the captured exchanges, the bridge token or the cer
 - The standard CloudFront access logs: your IP address, user agent, and the paths you load (never the
   `#fragment`). They feed a private traffic statistics page.
 - There is no analytics script, no cookie and no tracker on /proxy.
-- duvoux.net loads the JetBrains Mono font from Google Fonts. A build from this repository doesn't.
+- duvoux.net loads its fonts from Google Fonts. A build from this repository doesn't: they are part of it.
 
 ## Uninstall everything
 

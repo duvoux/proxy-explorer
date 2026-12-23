@@ -1,6 +1,8 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import ProxyExplorer from '../components/ProxyExplorer.astro';
+import ToolIntro from '../components/ToolIntro.astro';
+import ToolMap from '../components/ToolMap.astro';
 ---
 
 <Layout lang="fr" title="Proxy HTTP(S)" description="Proxy HTTP(S) d’inspection pour déboguer vos applications, façon Charles ou mitmproxy : échanges en direct, HTTPS déchiffré par une autorité locale, points d’arrêt, rejeu, mapping, limitation de débit, export HAR et curl, via un petit pont local.">
@@ -12,8 +14,12 @@ import ProxyExplorer from '../components/ProxyExplorer.astro';
         <a href="/es/proxy" class="text-xs border border-terminal-yellow/50 text-terminal-yellow hover:bg-terminal-yellow/10 px-3 py-1 rounded">Español</a>
       </div>
     </div>
-    <h1 class="text-3xl text-terminal-green font-bold mb-2">🔀 Proxy HTTP(S)</h1>
-    <p class="text-terminal-dim text-sm mb-6">Un proxy d’inspection qui tourne sur votre machine, pour voir et modifier ce que vos propres applications échangent en HTTP et HTTPS, à la manière de Charles ou mitmproxy : la liste des échanges en direct (méthode, hôte, statut, taille, temps), le détail des requêtes et des réponses (en-têtes, corps mis en forme), filtres et recherche ; des points d’arrêt pour modifier une requête avant son envoi ou une réponse avant qu’elle revienne ; le rejeu, avec ou sans changements ; le mapping local (répondre avec votre contenu) et distant (vers un autre serveur) ; la limitation de débit ; l’export HAR et curl ; et le passage en tunnel, sans déchiffrement, des domaines que vous choisissez. La capture reste arrêtée tant que vous ne l’activez pas, et le HTTPS n’est déchiffré que pour les applications qui font confiance à l’autorité de certification créée sur votre machine. Via un petit pont local : votre trafic ne passe pas par ce site.</p>
+    <ToolIntro lang="fr" mark="🔀" title="Proxy HTTP(S)" lead="Voyez et modifiez ce que vos propres applications échangent en HTTP et HTTPS. Votre trafic reste sur votre machine."
+      text={`Un proxy d’inspection qui tourne sur votre machine, pour voir et modifier ce que vos propres applications échangent en HTTP et HTTPS, à la manière de Charles ou mitmproxy : la liste des échanges en direct (méthode, hôte, statut, taille, temps), le détail des requêtes et des réponses (en-têtes, corps mis en forme), filtres et recherche ; des points d’arrêt pour modifier une requête avant son envoi ou une réponse avant qu’elle revienne ; le rejeu, avec ou sans changements ; le mapping local (répondre avec votre contenu) et distant (vers un autre serveur) ; la limitation de débit ; l’export HAR et curl ; et le passage en tunnel, sans déchiffrement, des domaines que vous choisissez. La capture reste arrêtée tant que vous ne l’activez pas, et le HTTPS n’est déchiffré que pour les applications qui font confiance à l’autorité de certification créée sur votre machine. Via un petit pont local : votre trafic ne passe pas par ce site.`} />
+    <ToolMap label="Ce que voit le proxy dans la démonstration" links={[['app', 'px', 'lit'], ['px', 'cdn'], ['px', 'api', 'lit'], ['px', 'bank']]} nodes={{
+      app: { at: [0, 1], name: 'Applications', text: 'trafic HTTP(S)' }, px: { at: [1, 1], name: 'Proxy local', text: '127.0.0.1:8888', state: 'on' },
+      cdn: { at: [2, 0], name: 'CDN', text: 'cdn.example.dev' }, api: { at: [2, 1], name: 'API', text: '404 sur /users/42', state: 'bad' }, bank: { at: [2, 2], name: 'bank.example', text: 'tunnel non lu' },
+    }} />
     <ProxyExplorer lang="fr" />
   </main>
 </Layout>

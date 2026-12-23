@@ -5,6 +5,8 @@ interface Props {
   lang: 'fr' | 'en' | 'es';
 }
 const { lang } = Astro.props;
+import '../styles/tools-proxy.css';
+import ToolIcon from './ToolIcon.astro';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 const bridgeHash = createHash('sha256').update(readFileSync('public/proxy/proxy-bridge.py')).digest('hex').slice(0, 10);
@@ -18,7 +20,7 @@ const S = {
     step2: 'Lancez-le. Le proxy écoute sur 127.0.0.1:8888, et la capture reste arrêtée tant que vous ne l’activez pas ici :',
     step2b: 'options :',
     step3: 'Ouvrez le lien qu’il affiche (il contient un jeton), ou collez l’adresse et le jeton ci-dessous.',
-    address: 'Adresse du pont', token: 'Jeton', connect: 'Se connecter', demo: 'essayer la démo sans pont',
+    address: 'Adresse du pont', token: 'Jeton', connect: 'Se connecter', demo: 'essayer la démo sans pont', demoNote: 'des échanges fictifs, simulés dans votre navigateur : aucun proxy, aucun certificat.', safe: 'Ce qui reste sur votre machine',
     security: 'Le proxy et son API n’écoutent que sur 127.0.0.1. L’autorité de certification qui sert à déchiffrer HTTPS est créée sur votre machine ; sa clé (mode 600) ne la quitte jamais, et le pont ne l’installe nulle part : c’est vous qui choisissez de lui faire confiance. Les échanges capturés restent en mémoire dans le pont, et votre navigateur les lit sans passer par duvoux.net.',
     secLink: 'Sécurité, risques et désinstallation',
     browser: 'Chrome demande l’autorisation d’accéder aux appareils du réseau local : acceptez-la. Safari bloque ces connexions.',
@@ -51,7 +53,7 @@ const S = {
     step2: 'Run it. The proxy listens on 127.0.0.1:8888, and capture stays off until you turn it on here:',
     step2b: 'options:',
     step3: 'Open the link it prints (it holds a token), or paste the address and token below.',
-    address: 'Bridge address', token: 'Token', connect: 'Connect', demo: 'try the demo, no bridge needed',
+    address: 'Bridge address', token: 'Token', connect: 'Connect', demo: 'try the demo, no bridge needed', demoNote: 'made-up exchanges, simulated in your browser: no proxy, no certificate.', safe: 'What stays on your machine',
     security: 'The proxy and its API only listen on 127.0.0.1. The certificate authority used to decrypt HTTPS is created on your machine; its key (mode 600) never leaves it, and the bridge never installs it anywhere: you decide whether to trust it. Captured exchanges stay in the bridge’s memory, and your browser reads them without going through duvoux.net.',
     secLink: 'Security, risks and uninstall',
     browser: 'Chrome asks for permission to access devices on your local network: allow it. Safari blocks these connections.',
@@ -84,7 +86,7 @@ const S = {
     step2: 'Ejecútelo. El proxy escucha en 127.0.0.1:8888, y la captura sigue apagada mientras no la active aquí:',
     step2b: 'opciones:',
     step3: 'Abra el enlace que muestra (contiene un token), o pegue la dirección y el token abajo.',
-    address: 'Dirección del puente', token: 'Token', connect: 'Conectar', demo: 'probar la demo sin puente',
+    address: 'Dirección del puente', token: 'Token', connect: 'Conectar', demo: 'probar la demo sin puente', demoNote: 'intercambios ficticios, simulados en su navegador: ningún proxy, ningún certificado.', safe: 'Lo que se queda en su máquina',
     security: 'El proxy y su API solo escuchan en 127.0.0.1. La autoridad de certificación que sirve para descifrar HTTPS se crea en su máquina; su clave (modo 600) nunca sale de ella, y el puente nunca la instala: usted decide si confiar en ella. Los intercambios capturados quedan en la memoria del puente, y su navegador los lee sin pasar por duvoux.net.',
     secLink: 'Seguridad, riesgos y desinstalación',
     browser: 'Chrome pide permiso para acceder a los dispositivos de la red local: acéptelo. Safari bloquea estas conexiones.',
@@ -133,8 +135,9 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
 ---
 
 <div id="px" data-lang={lang} class="font-mono text-sm">
-  <section id="px-connect" class="border border-terminal-green/30 rounded p-4 mb-6" hidden>
+  <section id="px-connect" class="lk-connect border border-terminal-green/30 rounded p-4 mb-6" hidden>
     <h2 class="text-lg text-terminal-green font-bold mb-3">{S.connectTitle}</h2>
+    <p class="lk-only mb-4"><button id="px-demo-main" type="button" class={`${btn} lk-primary`}>{S.demo}</button> <span class="text-terminal-dim text-xs">{S.demoNote}</span></p>
     <p id="px-connect-error" class="text-terminal-red mb-3" hidden></p>
     <ol class="list-decimal ml-5 space-y-3 text-terminal-white">
       <li>{S.step1} <a href={`/proxy/proxy-bridge.py?v=${bridgeHash}`} download="proxy-bridge.py" class="text-terminal-cyan underline">proxy-bridge.py</a> {S.step1b} <code class={code}>pip3 install cryptography</code></li>
@@ -145,14 +148,15 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
       <label class="flex flex-col gap-1 text-terminal-dim">{S.address}<input id="px-addr" class={field} value="127.0.0.1:8798" autocomplete="off" /></label>
       <label class="flex flex-col gap-1 text-terminal-dim grow">{S.token}<input id="px-token" class={field} type="password" autocomplete="off" spellcheck="false" /></label>
       <button class={btn} type="submit">{S.connect}</button>
-      <a href="#demo" id="px-demo" class="text-terminal-yellow underline text-xs self-center">{S.demo}</a>
+      <a href="#demo" id="px-demo" class="px-demo text-terminal-yellow underline text-xs self-center">{S.demo}</a>
     </form>
-    <p class="text-terminal-dim text-xs mt-4">🔒 {S.security} <a href={sec} class="text-terminal-cyan underline">{S.secLink}</a></p>
+    <p class="lk-skip text-terminal-dim text-xs mt-4">🔒 {S.security} <a href={sec} class="text-terminal-cyan underline">{S.secLink}</a></p>
+    <details class="lk-only text-terminal-dim text-xs mt-4"><summary>{S.safe}</summary><p class="mt-2">{S.security} <a href={sec} class="text-terminal-cyan underline">{S.secLink}</a></p></details>
     <p class="text-terminal-dim text-xs mt-1">{S.browser}</p>
   </section>
 
-  <section id="px-app" hidden>
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-2 border border-terminal-green/30 rounded px-3 py-2 mb-2">
+  <section id="px-app" class="lk-app" hidden>
+    <div class="lk-status flex flex-wrap items-center gap-x-3 gap-y-2 border border-terminal-green/30 rounded px-3 py-2 mb-2">
       <button id="px-capture" class={btn} type="button"></button>
       <span id="px-proxy" class="text-terminal-cyan"></span>
       <span id="px-decrypt" class="text-xs"></span>
@@ -161,12 +165,12 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
       <a href={sec} class="ml-auto text-terminal-dim hover:text-terminal-cyan text-xs underline">🔒 {S.secLink}</a>
       <button id="px-disconnect" class={`${btn} text-xs`} type="button">⏏</button>
     </div>
-    <nav class="flex flex-wrap gap-2 mb-2" role="tablist">
-      {S.tabs.map((t, i) => <button type="button" role="tab" data-tab={['flows', 'rules', 'ca', 'setup'][i]} class={`${btn} text-xs`}>{t}</button>)}
+    <nav class="lk-side flex flex-wrap gap-2 mb-2" role="tablist">
+      {S.tabs.map((t, i) => <button type="button" role="tab" data-tab={['flows', 'rules', 'ca', 'setup'][i]} class={`${btn} text-xs`}><ToolIcon name={['list', 'rules', 'shield', 'reach'][i]} />{t}</button>)}
     </nav>
 
     <div data-view="flows">
-      <div class="flex flex-wrap items-center gap-2 mb-2">
+      <div class="lk-tools flex flex-wrap items-center gap-2 mb-2">
         <input id="px-filter" class={`${field} w-80 max-w-full`} placeholder="api  method:POST  status:4xx  host:example  -js  /regex/" autocomplete="off" spellcheck="false" />
         <span id="px-kinds" class="flex flex-wrap gap-1 text-xs"></span>
         <span id="px-count" class="text-terminal-dim text-xs"></span>
@@ -178,7 +182,7 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
         </span>
       </div>
       <div id="px-3dview" class="mb-2" hidden></div>
-      <div class="grid gap-2 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start">
+      <div class="px-work grid gap-2 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start">
         <div id="px-list" class="border border-terminal-green/30 rounded overflow-auto" style="height: 62vh" tabindex="0">
           <table class="w-full text-left text-xs whitespace-nowrap">
             <thead id="px-thead" class="sticky top-0 bg-terminal-bg text-terminal-yellow"></thead>
@@ -195,7 +199,7 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
     </div>
 
     <div data-view="ca" hidden>
-      <section class="border border-terminal-green/30 rounded p-4 space-y-3 text-terminal-white">
+      <section class="px-doc border border-terminal-green/30 rounded p-4 space-y-3 text-terminal-white">
         <h2 class="text-lg text-terminal-green font-bold">{S.caTitle}</h2>
         <p>{S.caIntro}</p>
         <dl id="px-ca-info" class="grid gap-x-4 gap-y-1 sm:grid-cols-[10rem_1fr] text-xs"></dl>
@@ -218,7 +222,7 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
     </div>
 
     <div data-view="setup" hidden>
-      <section class="border border-terminal-green/30 rounded p-4 space-y-3 text-terminal-white">
+      <section class="px-doc border border-terminal-green/30 rounded p-4 space-y-3 text-terminal-white">
         <h2 class="text-lg text-terminal-green font-bold">{S.setupTitle}</h2>
         <p>{S.setupIntro}</p>
         <dl class="grid gap-x-4 gap-y-2 sm:grid-cols-[14rem_1fr] text-xs">
@@ -252,6 +256,7 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
 <script>
   import { api, BridgeError, bytes, download, escapeHtml, formatBody, header, kind, loadBridge, makeFilter, ms, saveBridge, savedRules, saveRules, toCurl, type Bridge, type BridgeInfo, type FlowDetail, type FlowSummary, type Settings } from '../lib/proxy';
   import type { Proxy3DView } from '../lib/proxy3d';
+  import { CONTROL_ROOM, lineIcons } from '../lib/controlRoom';
 
   type Lang = 'fr' | 'en' | 'es';
   const L = {
@@ -351,6 +356,7 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
   const btn = 'border border-terminal-green/50 text-terminal-green hover:bg-terminal-green/10 rounded px-2 py-0.5 font-mono text-xs transition-colors disabled:opacity-40';
   const field = 'bg-transparent border border-terminal-green/30 rounded px-2 py-1 text-terminal-green font-mono text-xs focus:outline-none focus:border-terminal-green';
   const esc = escapeHtml;
+  lineIcons(root);
 
   let bridge: Bridge | null = null;
   let info: BridgeInfo | null = null;
@@ -460,7 +466,7 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
     $('px-proxy').textContent = `proxy ${info.proxy}`;
     const d = $('px-decrypt');
     d.textContent = info.decrypt ? T.decrypt : T.noDecrypt;
-    d.className = `text-xs ${info.decrypt ? 'text-terminal-green' : 'text-terminal-yellow'}`;
+    d.className = `text-xs ${info.decrypt ? 'text-terminal-green s-ok' : 'text-terminal-yellow'}`;
     const s = info.settings, b: string[] = [];
     if (bridge?.demo) b.push(`<span class="text-terminal-yellow">${T.demo}</span>`);
     if (s.throttle.on) b.push(`<span class="text-terminal-yellow">${T.throttled}</span>`);
@@ -511,7 +517,7 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
     if (f.state === 'tunnel') return '<span class="text-terminal-dim">🔒</span>';
     if (f.state === 'error') return `<span class="text-terminal-red" title="${esc(f.error)}">✕${f.status ? ' ' + f.status : ''}</span>`;
     if (f.state === 'pending') return '<span class="text-terminal-dim">…</span>';
-    const c = f.status >= 500 ? 'text-terminal-red' : f.status >= 400 ? 'text-terminal-yellow' : f.status >= 300 ? 'text-terminal-cyan' : 'text-terminal-green';
+    const c = f.status >= 500 ? 'text-terminal-red' : f.status >= 400 ? 'text-terminal-yellow' : f.status >= 300 ? 'text-terminal-cyan' : 'text-terminal-green s-ok';
     return `<span class="${c}">${f.status}</span>`;
   }
   function scheduleRender() {
@@ -551,6 +557,8 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
     if (f?.state === 'paused-request') detailTab = 'request';
     else if (f?.state === 'paused-response') detailTab = 'response';
     loadDetail(id);
+    // one column: the exchange opens right under the finger, not a screen further down
+    if (CONTROL_ROOM && matchMedia('(max-width: 1023px)').matches) $('px-detail').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
 
   async function loadDetail(id: number) {
@@ -636,7 +644,7 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
       const total = d.time ?? parts.reduce((s, k) => s + t[k], 0);
       const max = Math.max(1, total);
       content = `<div class="p-3 space-y-1">${parts.map((k) => `<div class="grid grid-cols-[10rem_1fr_4rem] gap-2 items-center"><span class="text-terminal-dim">${esc(T.tl[k])}</span>
-        <span class="h-2 rounded bg-terminal-green/60" style="width:${Math.max(1, (t[k] / max) * 100)}%"></span><span class="text-right">${esc(ms(t[k]))}</span></div>`).join('')}
+        <span class="px-bar h-2 rounded bg-terminal-green/60" style="width:${Math.max(1, (t[k] / max) * 100)}%"></span><span class="text-right">${esc(ms(t[k]))}</span></div>`).join('')}
         <p class="pt-2">${esc(T.total)} : <b>${esc(ms(total))}</b></p>
         <p class="text-terminal-dim">${esc(T.client)} ${esc(d.client)}${d.serverIp ? ` · ${esc(T.server)} ${esc(d.serverIp)}` : ''}${d.tls ? ` · ${esc(T.tlsC)} ${esc(d.tls)}` : ''}</p>
         ${d.tags.length ? `<p class="text-terminal-dim">${esc(T.tags)} : ${esc(d.tags.join(', '))}</p>` : ''}</div>`;
@@ -717,7 +725,7 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
       const { capture, ...rules } = info.settings;
       if (!bridge.demo) saveRules(rules);
       $('px-msg').textContent = '';
-      $('px-msg').className = 'text-terminal-green text-xs';
+      $('px-msg').className = 'text-terminal-green s-ok text-xs';
       $('px-msg').textContent = `✓ ${T.saved}`;
       setTimeout(() => { $('px-msg').textContent = ''; $('px-msg').className = 'text-terminal-red text-xs'; }, 2000);
     } catch (e) {
@@ -858,6 +866,8 @@ const pre = 'bg-black/40 border border-terminal-green/20 rounded px-2 py-1 text-
     if (!/^(127\.0\.0\.1|localhost|\[::1\]):\d+$/.test(addr)) { showConnect(T.unreachable.replace('{a}', addr)); return; }
     connect({ base: `http://${addr}`, token });
   });
+  // one demo control: the lime button takes the place of the link in the control room
+  if (CONTROL_ROOM) { $('px-demo').remove(); $('px-demo-main').id = 'px-demo'; } else $('px-demo-main').parentElement!.remove();
   $('px-demo').addEventListener('click', (e) => { e.preventDefault(); history.replaceState(null, '', '#demo'); connect({ base: 'demo', token: '', demo: true }); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && bridge) poll(); });
   document.addEventListener('keydown', (e) => {
